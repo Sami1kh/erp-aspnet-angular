@@ -1,20 +1,22 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { CurrencyService } from '../../core/currency/currency.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { AuthService } from '../../core/services/auth.service';
 import { Category, PagedResult, Product, Supplier } from '../../core/models/models';
 
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [ReactiveFormsModule, CurrencyPipe],
+  imports: [ReactiveFormsModule, TranslatePipe],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="mb-0">Products</h2>
+      <h2 class="mb-0">{{ 'products' | translate }}</h2>
       @if (auth.hasAnyRole(['Admin', 'Accountant'])) {
-        <button class="btn btn-primary" (click)="startCreate()">+ New Product</button>
+        <button class="btn btn-primary" (click)="startCreate()">{{ 'newProduct' | translate }}</button>
       }
     </div>
 
@@ -24,30 +26,30 @@ import { Category, PagedResult, Product, Supplier } from '../../core/models/mode
     @if (editing) {
       <div class="card mb-3 shadow-sm">
         <div class="card-body">
-          <h5>{{ form.value.id ? 'Edit Product' : 'New Product' }}</h5>
+          <h5>{{ form.value.id ? ('editProduct' | translate) : ('newProduct' | translate) }}</h5>
           <form [formGroup]="form" (ngSubmit)="save()" class="row g-2">
-            <div class="col-md-3"><label class="form-label">Name *</label><input class="form-control" formControlName="name" /></div>
-            <div class="col-md-2"><label class="form-label">SKU *</label><input class="form-control" formControlName="sku" /></div>
-            <div class="col-md-2"><label class="form-label">Price *</label><input type="number" class="form-control" formControlName="price" /></div>
-            <div class="col-md-2"><label class="form-label">Cost Price</label><input type="number" class="form-control" formControlName="costPrice" /></div>
-            <div class="col-md-1"><label class="form-label">Stock</label><input type="number" class="form-control" formControlName="stockQuantity" /></div>
+            <div class="col-md-3"><label class="form-label">{{ 'name' | translate }} *</label><input class="form-control" formControlName="name" /></div>
+            <div class="col-md-2"><label class="form-label">{{ 'sku' | translate }} *</label><input class="form-control" formControlName="sku" /></div>
+            <div class="col-md-2"><label class="form-label">{{ 'price' | translate }} *</label><input type="number" class="form-control" formControlName="price" /></div>
+            <div class="col-md-2"><label class="form-label">{{ 'costPrice' | translate }}</label><input type="number" class="form-control" formControlName="costPrice" /></div>
+            <div class="col-md-1"><label class="form-label">{{ 'stock' | translate }}</label><input type="number" class="form-control" formControlName="stockQuantity" /></div>
             <div class="col-md-2">
-              <label class="form-label">Category *</label>
+              <label class="form-label">{{ 'category' | translate }} *</label>
               <select class="form-select" formControlName="categoryId">
-                <option value="">-- select --</option>
+                <option value="">{{ 'select' | translate }}</option>
                 @for (c of categories; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
               </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label">Supplier</label>
+              <label class="form-label">{{ 'supplier' | translate }}</label>
               <select class="form-select" formControlName="supplierId">
-                <option [ngValue]="null">-- none --</option>
+                <option [ngValue]="null">{{ 'none' | translate }}</option>
                 @for (s of suppliers; track s.id) { <option [value]="s.id">{{ s.name }}</option> }
               </select>
             </div>
             <div class="col-md-9 d-flex align-items-end gap-2">
               <button class="btn btn-success" [disabled]="form.invalid">Save</button>
-              <button type="button" class="btn btn-secondary" (click)="editing = false">Cancel</button>
+              <button type="button" class="btn btn-secondary" (click)="editing = false">{{ 'cancel' | translate }}</button>
             </div>
           </form>
         </div>
@@ -57,14 +59,14 @@ import { Category, PagedResult, Product, Supplier } from '../../core/models/mode
     <div class="card shadow-sm">
       <div class="card-body">
         <div class="input-group mb-3" style="max-width:380px">
-          <input class="form-control" placeholder="Search by name or SKU..." [value]="search" (input)="search = $any($event.target).value" (keyup.enter)="load()" />
-          <button class="btn btn-outline-primary" (click)="load()">Search</button>
+          <input class="form-control" placeholder="{{ 'searchProducts' | translate }}" [value]="search" (input)="search = $any($event.target).value" (keyup.enter)="load()" />
+          <button class="btn btn-outline-primary" (click)="load()">{{ 'search' | translate }}</button>
         </div>
 
         <div class="table-responsive">
           <table class="table table-striped align-middle">
             <thead>
-              <tr><th>Name</th><th>SKU</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr>
+              <tr><th>{{ 'name' | translate }}</th><th>{{ 'sku' | translate }}</th><th>{{ 'category' | translate }}</th><th>{{ 'price' | translate }}</th><th>{{ 'stock' | translate }}</th><th></th></tr>
             </thead>
             <tbody>
               @for (p of page?.items ?? []; track p.id) {
@@ -72,33 +74,33 @@ import { Category, PagedResult, Product, Supplier } from '../../core/models/mode
                   <td>{{ p.name }}</td>
                   <td>{{ p.sku }}</td>
                   <td>{{ p.categoryName }}</td>
-                  <td>{{ p.price | currency:'EGP' }}</td>
+                  <td>{{ cur.format(p.price) }}</td>
                   <td>
                     {{ p.stockQuantity }}
-                    @if (p.isLowStock) { <span class="badge bg-warning text-dark ms-1">Low</span> }
+                    @if (p.isLowStock) { <span class="badge bg-warning text-dark ms-1">{{ 'low' | translate }}</span> }
                   </td>
                   <td class="text-end text-nowrap">
                     @if (auth.hasAnyRole(['Admin', 'Accountant'])) {
-                      <button class="btn btn-sm btn-outline-secondary me-1" (click)="adjustStock(p)">± Stock</button>
-                      <button class="btn btn-sm btn-outline-primary me-1" (click)="startEdit(p)">Edit</button>
+                      <button class="btn btn-sm btn-outline-secondary me-1" (click)="adjustStock(p)">{{ 'adjustStock' | translate }}</button>
+                      <button class="btn btn-sm btn-outline-primary me-1" (click)="startEdit(p)">{{ 'edit' | translate }}</button>
                       @if (auth.hasRole('Admin')) {
-                        <button class="btn btn-sm btn-outline-danger" (click)="remove(p)">Delete</button>
+                        <button class="btn btn-sm btn-outline-danger" (click)="remove(p)">{{ 'delete' | translate }}</button>
                       }
                     }
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6" class="text-center text-muted py-3">No products found</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-3">{{ 'noProducts' | translate }}</td></tr>
               }
             </tbody>
           </table>
         </div>
 
         <div class="d-flex justify-content-between align-items-center">
-          <span class="text-muted small">Page {{ page?.pageNumber ?? 1 }} of {{ page?.totalPages ?? 1 }} ({{ page?.totalCount ?? 0 }} items)</span>
+          <span class="text-muted small">{{ 'page' | translate }} {{ page?.pageNumber ?? 1 }} {{ 'of' | translate }} {{ page?.totalPages ?? 1 }} ({{ page?.totalCount ?? 0 }} {{ 'itemsWord' | translate }})</span>
           <div>
-            <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">Previous</button>
-            <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">Next</button>
+            <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">{{ 'previous' | translate }}</button>
+            <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">{{ 'next' | translate }}</button>
           </div>
         </div>
       </div>
@@ -109,6 +111,8 @@ export class ProductsComponent implements OnInit {
   private readonly erp = inject(ErpService);
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
+  readonly lang = inject(LanguageService);
+  readonly cur = inject(CurrencyService);
 
   page: PagedResult<Product> | null = null;
   categories: Category[] = [];
@@ -167,7 +171,7 @@ export class ProductsComponent implements OnInit {
     const body = { name: v.name!, sku: v.sku!, price: Number(v.price), costPrice: Number(v.costPrice), stockQuantity: Number(v.stockQuantity), categoryId: v.categoryId!, supplierId: v.supplierId || undefined };
     const req = v.id ? this.erp.updateProduct(v.id, { ...body, isActive: true }) : this.erp.createProduct(body);
     req.subscribe({
-      next: () => { this.editing = false; this.success = 'Product saved.'; this.load(); },
+      next: () => { this.editing = false; this.success = this.lang.t('saved'); this.load(); },
       error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Save failed')
     });
   }

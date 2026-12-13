@@ -42,7 +42,7 @@ Dependency rule: inner layers never reference outer ones. Transactions are abstr
 - FluentValidation (request validation), Swashbuckle/Swagger with Bearer support
 - Repository + Unit-of-Work, soft delete, audit fields (`CreatedAt`/`UpdatedAt`), global exception middleware
 - xUnit tests, Docker + docker-compose (SQL Server + Angular/nginx)
-- **Angular 20** frontend: standalone components, signals-based auth state, functional HTTP interceptors (JWT + 401 handling), `authGuard`/`roleGuard`, reactive forms (incl. FormArray invoice builder), Bootstrap 5 UI
+- **Angular 20** frontend: standalone components, signals-based auth state, functional HTTP interceptors (JWT + 401 handling), `authGuard`/`roleGuard`, reactive forms (incl. FormArray invoice builder), Bootstrap 5 UI, runtime EN/AR language switcher with full RTL support, and multi-currency display (EGP/USD/EUR/SAR/AED) with locale-aware formatting
 
 ## Run it (2 minutes, no database install needed)
 
@@ -125,6 +125,7 @@ A ready-made collection is in [`postman/ERP.postman_collection.json`](postman/ER
 - **Typed exceptions → HTTP codes:** `BusinessException`=400, `NotFoundException`=404, `UnauthorizedAppException`=401, FluentValidation=400 with error list — all translated by one middleware.
 - **Defensive paging:** `PaginationRequest` clamps page size to 100; services support search + whitelisted sorts (`price`, `stock`, `name`, date).
 - **Provider switch by config:** SQLite for demos/tests, SQL Server for real deployments — same DbContext code.
+- **Runtime i18n (EN/AR) + multi-currency:** the Angular `LanguageService`/`TranslatePipe` dictionaries switch the entire UI instantly, flip `dir` and enable Bootstrap's RTL stylesheet; amounts stay stored in EGP in the database while `CurrencyService` converts only for display (fixed demo rates, clearly documented in code).
 
 ## Project structure
 

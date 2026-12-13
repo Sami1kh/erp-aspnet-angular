@@ -1,6 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
+import { LanguageService } from '../core/i18n/language.service';
+import { CurrencyService } from '../core/currency/currency.service';
+import { TranslatePipe } from '../core/i18n/translate.pipe';
 
 /**
  * Authenticated shell: sidebar navigation + header.
@@ -11,24 +14,24 @@ import { AuthService } from '../core/services/auth.service';
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe],
   template: `
     <div class="d-flex" style="min-height:100vh">
       <aside class="sidebar text-white p-3">
         <h4 class="mb-1">ERP System</h4>
         <p class="small text-white-50 mb-4">ASP.NET Core + Angular</p>
         <nav class="nav flex-column gap-1">
-          <a class="nav-link" routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
-          <a class="nav-link" routerLink="/products" routerLinkActive="active">Products</a>
-          <a class="nav-link" routerLink="/categories" routerLinkActive="active">Categories</a>
-          <a class="nav-link" routerLink="/customers" routerLinkActive="active">Customers</a>
-          <a class="nav-link" routerLink="/suppliers" routerLinkActive="active">Suppliers</a>
-          <a class="nav-link" routerLink="/invoices" routerLinkActive="active">Sales Invoices</a>
+          <a class="nav-link" routerLink="/dashboard" routerLinkActive="active">{{ 'dashboard' | translate }}</a>
+          <a class="nav-link" routerLink="/products" routerLinkActive="active">{{ 'products' | translate }}</a>
+          <a class="nav-link" routerLink="/categories" routerLinkActive="active">{{ 'categories' | translate }}</a>
+          <a class="nav-link" routerLink="/customers" routerLinkActive="active">{{ 'customers' | translate }}</a>
+          <a class="nav-link" routerLink="/suppliers" routerLinkActive="active">{{ 'suppliers' | translate }}</a>
+          <a class="nav-link" routerLink="/invoices" routerLinkActive="active">{{ 'salesInvoices' | translate }}</a>
           @if (auth.hasAnyRole(['Admin', 'Accountant'])) {
-            <a class="nav-link" routerLink="/purchases" routerLinkActive="active">Purchases</a>
+            <a class="nav-link" routerLink="/purchases" routerLinkActive="active">{{ 'purchases' | translate }}</a>
           }
           @if (auth.hasAnyRole(['Admin', 'HR'])) {
-            <a class="nav-link" routerLink="/employees" routerLinkActive="active">Employees</a>
+            <a class="nav-link" routerLink="/employees" routerLinkActive="active">{{ 'employees' | translate }}</a>
           }
         </nav>
       </aside>
@@ -42,7 +45,17 @@ import { AuthService } from '../core/services/auth.service';
               <span class="badge bg-primary ms-1">{{ role }}</span>
             }
           </div>
-          <button class="btn btn-outline-danger btn-sm" (click)="logout()">Logout</button>
+          <div class="d-flex align-items-center gap-2">
+            <div class="btn-group btn-group-sm" role="group" [attr.aria-label]="'language' | translate">
+              <button class="btn" [class]="lang.lang() === 'en' ? 'btn-primary' : 'btn-outline-secondary'" (click)="lang.setLang('en')">EN</button>
+              <button class="btn" [class]="lang.lang() === 'ar' ? 'btn-primary' : 'btn-outline-secondary'" (click)="lang.setLang('ar')">عربي</button>
+            </div>
+            <select class="form-select form-select-sm" style="width:auto" [value]="cur.selected()"
+                    (change)="cur.setCurrency($any($event.target).value)" [attr.aria-label]="'currency' | translate">
+              @for (c of cur.currencies; track c.code) { <option [value]="c.code">{{ c.code }}</option> }
+            </select>
+            <button class="btn btn-outline-danger btn-sm" (click)="logout()">{{ 'logout' | translate }}</button>
+          </div>
         </header>
         <main class="p-4">
           <router-outlet />
@@ -59,6 +72,8 @@ import { AuthService } from '../core/services/auth.service';
 })
 export class MainLayoutComponent {
   readonly auth = inject(AuthService);
+  readonly lang = inject(LanguageService);
+  readonly cur = inject(CurrencyService);
   private readonly router = inject(Router);
 
   logout(): void {

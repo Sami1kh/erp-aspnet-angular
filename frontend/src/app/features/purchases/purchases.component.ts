@@ -1,40 +1,43 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { CurrencyService } from '../../core/currency/currency.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { PagedResult, Product, PurchaseOrder, Supplier } from '../../core/models/models';
 
 @Component({
   selector: 'app-purchases',
   standalone: true,
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, TranslatePipe],
   template: `
-    <h2 class="mb-3">Purchases</h2>
+    <h2 class="mb-3">{{ 'purchases' | translate }}</h2>
 
     @if (error) { <div class="alert alert-danger">{{ error }}</div> }
     @if (success) { <div class="alert alert-success">{{ success }}</div> }
 
     <div class="card shadow-sm mb-3"><div class="card-body">
-      <h5>New Purchase Order</h5>
+      <h5>{{ 'newPurchaseOrder' | translate }}</h5>
       <form [formGroup]="form" (ngSubmit)="submit()">
         <div class="row g-2 mb-2">
           <div class="col-md-5">
-            <label class="form-label">Supplier *</label>
+            <label class="form-label">{{ 'supplier' | translate }} *</label>
             <select class="form-select" formControlName="supplierId">
-              <option value="">-- select supplier --</option>
+              <option value="">{{ 'selectSupplier' | translate }}</option>
               @for (s of suppliers; track s.id) { <option [value]="s.id">{{ s.name }}</option> }
             </select>
           </div>
           <div class="col-md-3">
-            <label class="form-label">Status</label>
+            <label class="form-label">{{ 'status' | translate }}</label>
             <select class="form-select" formControlName="status">
-              <option [value]="1">Pending</option>
-              <option [value]="2">Received (add to stock)</option>
+              <option [value]="1">{{ 'statusPending' | translate }}</option>
+              <option [value]="2">{{ 'receivedAddStock' | translate }}</option>
             </select>
           </div>
           <div class="col-md-4 d-flex align-items-end">
-            <button type="button" class="btn btn-outline-primary btn-sm" (click)="addItem()">+ Add Item</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" (click)="addItem()">{{ 'addItem' | translate }}</button>
           </div>
         </div>
 
@@ -42,47 +45,47 @@ import { PagedResult, Product, PurchaseOrder, Supplier } from '../../core/models
           @for (item of items.controls; track $index; let i = $index) {
             <div class="row g-2 mb-2 align-items-end" [formGroupName]="i">
               <div class="col-md-5">
-                <label class="form-label">Product</label>
+                <label class="form-label">{{ 'product' | translate }}</label>
                 <select class="form-select" formControlName="productId" (change)="onProductChange(i)">
-                  <option value="">-- select product --</option>
+                  <option value="">{{ 'selectProduct' | translate }}</option>
                   @for (p of products; track p.id) { <option [value]="p.id">{{ p.name }}</option> }
                 </select>
               </div>
-              <div class="col-md-3"><label class="form-label">Quantity</label><input type="number" class="form-control" formControlName="quantity" /></div>
-              <div class="col-md-3"><label class="form-label">Unit Cost</label><input type="number" class="form-control" formControlName="unitPrice" /></div>
+              <div class="col-md-3"><label class="form-label">{{ 'quantity' | translate }}</label><input type="number" class="form-control" formControlName="quantity" /></div>
+              <div class="col-md-3"><label class="form-label">{{ 'unitCost' | translate }}</label><input type="number" class="form-control" formControlName="unitPrice" /></div>
               <div class="col-md-1"><button type="button" class="btn btn-outline-danger w-100" (click)="items.removeAt(i)" [disabled]="items.length === 1">✕</button></div>
             </div>
           }
         </div>
 
-        <button class="btn btn-success" [disabled]="form.invalid">Create Order</button>
+        <button class="btn btn-success" [disabled]="form.invalid">{{ 'createOrder' | translate }}</button>
       </form>
     </div></div>
 
     <div class="card shadow-sm"><div class="card-body">
       <div class="table-responsive">
         <table class="table table-striped align-middle">
-          <thead><tr><th>Order #</th><th>Supplier</th><th>Date</th><th>Status</th><th class="text-end">Total</th><th></th></tr></thead>
+          <thead><tr><th>{{ 'orderNo' | translate }}</th><th>{{ 'supplier' | translate }}</th><th>{{ 'date' | translate }}</th><th>{{ 'status' | translate }}</th><th class="text-end">{{ 'total' | translate }}</th><th></th></tr></thead>
           <tbody>
             @for (po of page?.items ?? []; track po.id) {
               <tr>
                 <td>{{ po.orderNumber }}</td><td>{{ po.supplierName }}</td>
                 <td>{{ po.orderDate | date:'short' }}</td>
-                <td><span class="badge" [class]="po.status === 2 ? 'bg-success' : 'bg-warning text-dark'">{{ po.status === 2 ? 'Received' : 'Pending' }}</span></td>
-                <td class="text-end">{{ po.total | currency:'EGP' }}</td>
+                <td><span class="badge" [class]="po.status === 2 ? 'bg-success' : 'bg-warning text-dark'">{{ po.status === 2 ? ('statusReceived' | translate) : ('statusPending' | translate) }}</span></td>
+                <td class="text-end">{{ cur.format(po.total) }}</td>
                 <td class="text-end">
-                  @if (po.status === 1) { <button class="btn btn-sm btn-success" (click)="receive(po)">Receive</button> }
+                  @if (po.status === 1) { <button class="btn btn-sm btn-success" (click)="receive(po)">{{ 'receive' | translate }}</button> }
                 </td>
               </tr>
-            } @empty { <tr><td colspan="6" class="text-center text-muted py-3">No purchase orders</td></tr> }
+            } @empty { <tr><td colspan="6" class="text-center text-muted py-3">{{ 'noPurchases' | translate }}</td></tr> }
           </tbody>
         </table>
       </div>
       <div class="d-flex justify-content-between align-items-center">
-        <span class="text-muted small">Page {{ page?.pageNumber ?? 1 }} of {{ page?.totalPages ?? 1 }}</span>
+        <span class="text-muted small">{{ 'page' | translate }} {{ page?.pageNumber ?? 1 }} {{ 'of' | translate }} {{ page?.totalPages ?? 1 }}</span>
         <div>
-          <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">Previous</button>
-          <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">Next</button>
+          <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">{{ 'previous' | translate }}</button>
+          <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">{{ 'next' | translate }}</button>
         </div>
       </div>
     </div></div>
@@ -91,6 +94,8 @@ import { PagedResult, Product, PurchaseOrder, Supplier } from '../../core/models
 export class PurchasesComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly erp = inject(ErpService);
+  readonly lang = inject(LanguageService);
+  readonly cur = inject(CurrencyService);
 
   page: PagedResult<PurchaseOrder> | null = null;
   suppliers: Supplier[] = [];
@@ -143,7 +148,7 @@ export class PurchasesComponent implements OnInit {
       status: Number(v.status),
       items: v.items.map((i: any) => ({ productId: i.productId!, quantity: Number(i.quantity), unitPrice: Number(i.unitPrice) || 0 }))
     }).subscribe({
-      next: () => { this.success = 'Purchase order created.'; this.load(); },
+      next: () => { this.success = this.lang.t('saved'); this.load(); },
       error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Could not create purchase order')
     });
   }
@@ -151,7 +156,7 @@ export class PurchasesComponent implements OnInit {
   receive(po: PurchaseOrder): void {
     if (!confirm(`Receive order ${po.orderNumber}? Quantities will be added to stock.`)) return;
     this.erp.receivePurchase(po.id).subscribe({
-      next: () => { this.success = 'Order received, stock updated.'; this.load(); },
+      next: () => { this.success = this.lang.t('orderReceived'); this.load(); },
       error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Receive failed')
     });
   }

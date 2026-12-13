@@ -1,9 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CurrencyPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
+import { CurrencyService } from '../../core/currency/currency.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { Customer, Product } from '../../core/models/models';
 
 /**
@@ -15,11 +16,11 @@ import { Customer, Product } from '../../core/models/models';
 @Component({
   selector: 'app-invoice-create',
   standalone: true,
-  imports: [ReactiveFormsModule, CurrencyPipe, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="mb-0">New Sales Invoice</h2>
-      <a class="btn btn-outline-secondary" routerLink="/invoices">Back to list</a>
+      <h2 class="mb-0">{{ 'newInvoice' | translate }}</h2>
+      <a class="btn btn-outline-secondary" routerLink="/invoices">{{ 'backToList' | translate }}</a>
     </div>
 
     @if (error) { <div class="alert alert-danger">{{ error }}</div> }
@@ -27,55 +28,55 @@ import { Customer, Product } from '../../core/models/models';
     <form [formGroup]="form" (ngSubmit)="submit()">
       <div class="card shadow-sm mb-3"><div class="card-body row g-3">
         <div class="col-md-5">
-          <label class="form-label">Customer *</label>
+          <label class="form-label">{{ 'customer' | translate }} *</label>
           <select class="form-select" formControlName="customerId">
-            <option value="">-- select customer --</option>
+            <option value="">{{ 'selectCustomer' | translate }}</option>
             @for (c of customers; track c.id) { <option [value]="c.id">{{ c.name }}</option> }
           </select>
         </div>
         <div class="col-md-3">
-          <label class="form-label">Status</label>
+          <label class="form-label">{{ 'status' | translate }}</label>
           <select class="form-select" formControlName="status">
-            <option [value]="2">Paid</option>
-            <option [value]="1">Draft</option>
-            <option [value]="3">Partially Paid</option>
+            <option [value]="2">{{ 'statusPaid' | translate }}</option>
+            <option [value]="1">{{ 'statusDraft' | translate }}</option>
+            <option [value]="3">{{ 'statusPartiallyPaid' | translate }}</option>
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Discount (EGP)</label>
+          <label class="form-label">{{ 'discount' | translate }} ({{ cur.selected() }})</label>
           <input type="number" class="form-control" formControlName="discountAmount" />
         </div>
       </div></div>
 
       <div class="card shadow-sm mb-3"><div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h5 class="mb-0">Items</h5>
-          <button type="button" class="btn btn-sm btn-primary" (click)="addItem()">+ Add Item</button>
+          <h5 class="mb-0">{{ 'items' | translate }}</h5>
+          <button type="button" class="btn btn-sm btn-primary" (click)="addItem()">{{ 'addItem' | translate }}</button>
         </div>
 
         <div formArrayName="items">
           @for (item of items.controls; track $index; let i = $index) {
             <div class="row g-2 mb-2 align-items-end" [formGroupName]="i">
               <div class="col-md-5">
-                <label class="form-label">Product</label>
+                <label class="form-label">{{ 'product' | translate }}</label>
                 <select class="form-select" formControlName="productId" (change)="onProductChange(i)">
-                  <option value="">-- select product --</option>
+                  <option value="">{{ 'selectProduct' | translate }}</option>
                   @for (p of products; track p.id) {
-                    <option [value]="p.id">{{ p.name }} (stock: {{ p.stockQuantity }})</option>
+                    <option [value]="p.id">{{ p.name }} ({{ 'stock' | translate }}: {{ p.stockQuantity }})</option>
                   }
                 </select>
               </div>
               <div class="col-md-2">
-                <label class="form-label">Quantity</label>
+                <label class="form-label">{{ 'quantity' | translate }}</label>
                 <input type="number" class="form-control" formControlName="quantity" />
               </div>
               <div class="col-md-2">
-                <label class="form-label">Unit Price</label>
+                <label class="form-label">{{ 'unitPrice' | translate }}</label>
                 <input type="number" class="form-control" formControlName="unitPrice" />
               </div>
               <div class="col-md-2">
-                <label class="form-label">Line Total</label>
-                <input class="form-control" [value]="lineTotal(i) | currency:'EGP'" disabled />
+                <label class="form-label">{{ 'lineTotal' | translate }}</label>
+                <input class="form-control" [value]="cur.format(lineTotal(i))" disabled />
               </div>
               <div class="col-md-1">
                 <button type="button" class="btn btn-outline-danger w-100" (click)="removeItem(i)" [disabled]="items.length === 1">✕</button>
@@ -86,15 +87,15 @@ import { Customer, Product } from '../../core/models/models';
 
         <hr />
         <div class="text-end">
-          <div>Subtotal: <strong>{{ totals.subTotal | currency:'EGP' }}</strong></div>
-          <div>Discount: <strong>- {{ totals.discount | currency:'EGP' }}</strong></div>
-          <div>VAT 14%: <strong>{{ totals.tax | currency:'EGP' }}</strong></div>
-          <div class="fs-5">Total: <strong>{{ totals.total | currency:'EGP' }}</strong></div>
+          <div>{{ 'subTotal' | translate }}: <strong>{{ cur.format(totals.subTotal) }}</strong></div>
+          <div>{{ 'discount' | translate }}: <strong>- {{ cur.format(totals.discount) }}</strong></div>
+          <div>{{ 'vat' | translate }}: <strong>{{ cur.format(totals.tax) }}</strong></div>
+          <div class="fs-5">{{ 'total' | translate }}: <strong>{{ cur.format(totals.total) }}</strong></div>
         </div>
       </div></div>
 
       <button class="btn btn-success btn-lg" [disabled]="form.invalid || submitting">
-        {{ submitting ? 'Saving...' : 'Create Invoice' }}
+        {{ submitting ? ('creating' | translate) : ('createInvoice' | translate) }}
       </button>
     </form>
   `
@@ -102,6 +103,7 @@ import { Customer, Product } from '../../core/models/models';
 export class InvoiceCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly erp = inject(ErpService);
+  readonly cur = inject(CurrencyService);
   private readonly router = inject(Router);
 
   customers: Customer[] = [];

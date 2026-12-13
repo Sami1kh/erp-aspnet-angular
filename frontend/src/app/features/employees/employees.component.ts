@@ -1,18 +1,21 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { CurrencyService } from '../../core/currency/currency.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { Department, Employee, PagedResult } from '../../core/models/models';
 
 @Component({
   selector: 'app-employees',
   standalone: true,
-  imports: [ReactiveFormsModule, CurrencyPipe, DatePipe],
+  imports: [ReactiveFormsModule, DatePipe, TranslatePipe],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="mb-0">Employees</h2>
-      <button class="btn btn-primary" (click)="showForm = !showForm">+ New Employee</button>
+      <h2 class="mb-0">{{ 'employees' | translate }}</h2>
+      <button class="btn btn-primary" (click)="showForm = !showForm">{{ 'newEmployee' | translate }}</button>
     </div>
 
     @if (error) { <div class="alert alert-danger">{{ error }}</div> }
@@ -21,20 +24,20 @@ import { Department, Employee, PagedResult } from '../../core/models/models';
     @if (showForm) {
       <div class="card mb-3 shadow-sm"><div class="card-body">
         <form [formGroup]="form" (ngSubmit)="save()" class="row g-2">
-          <div class="col-md-3"><label class="form-label">Full Name *</label><input class="form-control" formControlName="fullName" /></div>
-          <div class="col-md-3"><label class="form-label">Email *</label><input class="form-control" formControlName="email" /></div>
-          <div class="col-md-2"><label class="form-label">Job Title *</label><input class="form-control" formControlName="jobTitle" /></div>
-          <div class="col-md-2"><label class="form-label">Salary</label><input type="number" class="form-control" formControlName="salary" /></div>
+          <div class="col-md-3"><label class="form-label">{{ 'fullName' | translate }} *</label><input class="form-control" formControlName="fullName" /></div>
+          <div class="col-md-3"><label class="form-label">{{ 'email' | translate }} *</label><input class="form-control" formControlName="email" /></div>
+          <div class="col-md-2"><label class="form-label">{{ 'jobTitle' | translate }} *</label><input class="form-control" formControlName="jobTitle" /></div>
+          <div class="col-md-2"><label class="form-label">{{ 'salary' | translate }}</label><input type="number" class="form-control" formControlName="salary" /></div>
           <div class="col-md-2">
-            <label class="form-label">Department *</label>
+            <label class="form-label">{{ 'department' | translate }} *</label>
             <select class="form-select" formControlName="departmentId">
-              <option value="">-- select --</option>
+              <option value="">{{ 'select' | translate }}</option>
               @for (d of departments; track d.id) { <option [value]="d.id">{{ d.name }}</option> }
             </select>
           </div>
           <div class="col-md-12 d-flex gap-2">
             <button class="btn btn-success" [disabled]="form.invalid">Save</button>
-            <button type="button" class="btn btn-secondary" (click)="showForm = false">Cancel</button>
+            <button type="button" class="btn btn-secondary" (click)="showForm = false">{{ 'cancel' | translate }}</button>
           </div>
         </form>
       </div></div>
@@ -43,23 +46,23 @@ import { Department, Employee, PagedResult } from '../../core/models/models';
     <div class="card shadow-sm"><div class="card-body">
       <div class="table-responsive">
         <table class="table table-striped align-middle">
-          <thead><tr><th>Name</th><th>Job Title</th><th>Department</th><th>Salary</th><th>Hire Date</th><th></th></tr></thead>
+          <thead><tr><th>{{ 'name' | translate }}</th><th>{{ 'jobTitle' | translate }}</th><th>{{ 'department' | translate }}</th><th>{{ 'salary' | translate }}</th><th>{{ 'hireDate' | translate }}</th><th></th></tr></thead>
           <tbody>
             @for (e of page?.items ?? []; track e.id) {
               <tr>
                 <td>{{ e.fullName }}</td><td>{{ e.jobTitle }}</td><td>{{ e.departmentName }}</td>
-                <td>{{ e.salary | currency:'EGP' }}</td><td>{{ e.hireDate | date:'mediumDate' }}</td>
-                <td class="text-end"><button class="btn btn-sm btn-outline-danger" (click)="remove(e)">Delete</button></td>
+                <td>{{ cur.format(e.salary) }}</td><td>{{ e.hireDate | date:'mediumDate' }}</td>
+                <td class="text-end"><button class="btn btn-sm btn-outline-danger" (click)="remove(e)">{{ 'delete' | translate }}</button></td>
               </tr>
-            } @empty { <tr><td colspan="6" class="text-center text-muted py-3">No employees</td></tr> }
+            } @empty { <tr><td colspan="6" class="text-center text-muted py-3">{{ 'noEmployees' | translate }}</td></tr> }
           </tbody>
         </table>
       </div>
       <div class="d-flex justify-content-between align-items-center">
-        <span class="text-muted small">Page {{ page?.pageNumber ?? 1 }} of {{ page?.totalPages ?? 1 }}</span>
+        <span class="text-muted small">{{ 'page' | translate }} {{ page?.pageNumber ?? 1 }} {{ 'of' | translate }} {{ page?.totalPages ?? 1 }}</span>
         <div>
-          <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">Previous</button>
-          <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">Next</button>
+          <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">{{ 'previous' | translate }}</button>
+          <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">{{ 'next' | translate }}</button>
         </div>
       </div>
     </div></div>
@@ -68,6 +71,8 @@ import { Department, Employee, PagedResult } from '../../core/models/models';
 export class EmployeesComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly erp = inject(ErpService);
+  readonly lang = inject(LanguageService);
+  readonly cur = inject(CurrencyService);
 
   page: PagedResult<Employee> | null = null;
   departments: Department[] = [];
@@ -103,7 +108,7 @@ export class EmployeesComponent implements OnInit {
       fullName: v.fullName!, email: v.email!, jobTitle: v.jobTitle!,
       salary: Number(v.salary) || 0, departmentId: v.departmentId!
     }).subscribe({
-      next: () => { this.showForm = false; this.success = 'Employee created.'; this.load(); },
+      next: () => { this.showForm = false; this.success = this.lang.t('saved'); this.load(); },
       error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Save failed')
     });
   }

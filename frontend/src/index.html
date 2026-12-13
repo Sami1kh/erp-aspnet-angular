@@ -6,6 +6,10 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Bootstrap RTL overrides; enabled by LanguageService when Arabic is active.
+       The file is copied from node_modules/bootstrap into public/ so Angular
+       serves it as a static asset at /bootstrap.rtl.min.css -->
+  <link id="bootstrap-rtl" rel="stylesheet" href="bootstrap.rtl.min.css" disabled>
 </head>
 <body>
   <app-root></app-root>

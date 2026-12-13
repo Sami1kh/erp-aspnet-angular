@@ -2,18 +2,20 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
+import { LanguageService } from '../../core/i18n/language.service';
+import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { AuthService } from '../../core/services/auth.service';
 import { Category, PagedResult } from '../../core/models/models';
 
 @Component({
   selector: 'app-categories',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, TranslatePipe],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <h2 class="mb-0">Categories</h2>
+      <h2 class="mb-0">{{ 'categories' | translate }}</h2>
       @if (auth.hasAnyRole(['Admin', 'Accountant'])) {
-        <button class="btn btn-primary" (click)="startCreate()">+ New Category</button>
+        <button class="btn btn-primary" (click)="startCreate()">{{ 'newCategory' | translate }}</button>
       }
     </div>
 
@@ -23,11 +25,11 @@ import { Category, PagedResult } from '../../core/models/models';
     @if (editing) {
       <div class="card mb-3 shadow-sm"><div class="card-body">
         <form [formGroup]="form" (ngSubmit)="save()" class="row g-2">
-          <div class="col-md-4"><label class="form-label">Name *</label><input class="form-control" formControlName="name" /></div>
-          <div class="col-md-5"><label class="form-label">Description</label><input class="form-control" formControlName="description" /></div>
+          <div class="col-md-4"><label class="form-label">{{ 'name' | translate }} *</label><input class="form-control" formControlName="name" /></div>
+          <div class="col-md-5"><label class="form-label">{{ 'description' | translate }}</label><input class="form-control" formControlName="description" /></div>
           <div class="col-md-3 d-flex align-items-end gap-2">
             <button class="btn btn-success" [disabled]="form.invalid">Save</button>
-            <button type="button" class="btn btn-secondary" (click)="editing = false">Cancel</button>
+            <button type="button" class="btn btn-secondary" (click)="editing = false">{{ 'cancel' | translate }}</button>
           </div>
         </form>
       </div></div>
@@ -36,27 +38,27 @@ import { Category, PagedResult } from '../../core/models/models';
     <div class="card shadow-sm"><div class="card-body">
       <div class="table-responsive">
         <table class="table table-striped align-middle">
-          <thead><tr><th>Name</th><th>Description</th><th></th></tr></thead>
+          <thead><tr><th>{{ 'name' | translate }}</th><th>{{ 'description' | translate }}</th><th></th></tr></thead>
           <tbody>
             @for (c of page?.items ?? []; track c.id) {
               <tr>
                 <td>{{ c.name }}</td><td>{{ c.description }}</td>
                 <td class="text-end">
                   @if (auth.hasAnyRole(['Admin', 'Accountant'])) {
-                    <button class="btn btn-sm btn-outline-primary me-1" (click)="startEdit(c)">Edit</button>
-                    @if (auth.hasRole('Admin')) { <button class="btn btn-sm btn-outline-danger" (click)="remove(c)">Delete</button> }
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="startEdit(c)">{{ 'edit' | translate }}</button>
+                    @if (auth.hasRole('Admin')) { <button class="btn btn-sm btn-outline-danger" (click)="remove(c)">{{ 'delete' | translate }}</button> }
                   }
                 </td>
               </tr>
-            } @empty { <tr><td colspan="3" class="text-center text-muted py-3">No categories</td></tr> }
+            } @empty { <tr><td colspan="3" class="text-center text-muted py-3">{{ 'noCategories' | translate }}</td></tr> }
           </tbody>
         </table>
       </div>
       <div class="d-flex justify-content-between align-items-center">
-        <span class="text-muted small">Page {{ page?.pageNumber ?? 1 }} of {{ page?.totalPages ?? 1 }}</span>
+        <span class="text-muted small">{{ 'page' | translate }} {{ page?.pageNumber ?? 1 }} {{ 'of' | translate }} {{ page?.totalPages ?? 1 }}</span>
         <div>
-          <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">Previous</button>
-          <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">Next</button>
+          <button class="btn btn-sm btn-outline-secondary me-1" [disabled]="!page?.hasPreviousPage" (click)="goTo(pageNum - 1)">{{ 'previous' | translate }}</button>
+          <button class="btn btn-sm btn-outline-secondary" [disabled]="!page?.hasNextPage" (click)="goTo(pageNum + 1)">{{ 'next' | translate }}</button>
         </div>
       </div>
     </div></div>
@@ -66,6 +68,7 @@ export class CategoriesComponent implements OnInit {
   private readonly erp = inject(ErpService);
   private readonly fb = inject(FormBuilder);
   readonly auth = inject(AuthService);
+  readonly lang = inject(LanguageService);
 
   page: PagedResult<Category> | null = null;
   pageNum = 1;
@@ -93,7 +96,7 @@ export class CategoriesComponent implements OnInit {
     const body = { name: v.name!, description: v.description || undefined };
     const req = v.id ? this.erp.updateCategory(v.id, body) : this.erp.createCategory(body);
     req.subscribe({
-      next: () => { this.editing = false; this.success = 'Category saved.'; this.load(); },
+      next: () => { this.editing = false; this.success = this.lang.t('saved'); this.load(); },
       error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Save failed')
     });
   }
