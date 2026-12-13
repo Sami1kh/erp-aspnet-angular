@@ -1,0 +1,26 @@
+namespace ERP.Application.Common;
+
+/// <summary>
+/// Uniform API envelope: every endpoint returns
+/// { success, message, data, errors } so clients never parse ad-hoc shapes.
+/// </summary>
+public class ApiResponse<T>
+{
+    public bool Success { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public T? Data { get; set; }
+    public List<string>? Errors { get; set; }
+
+    public static ApiResponse<T> Ok(T data, string message = "OK") =>
+        new() { Success = true, Message = message, Data = data };
+
+    public static ApiResponse<T> Fail(string message, List<string>? errors = null) =>
+        new() { Success = false, Message = message, Errors = errors };
+}
+
+/// <summary>Non-generic helpers used by the exception middleware.</summary>
+public static class ApiResponse
+{
+    public static ApiResponse<object> Fail(string message, List<string>? errors = null) =>
+        new() { Success = false, Message = message, Errors = errors };
+}

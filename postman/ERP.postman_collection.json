@@ -1,0 +1,78 @@
+{
+  "info": {
+    "name": "ERP API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5055" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login (demo admin)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"usernameOrEmail\": \"admin@erp.local\",\n  \"password\": \"Admin@123\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "const j = pm.response.json();",
+                "if (j.data && j.data.accessToken) pm.collectionVariables.set('token', j.data.accessToken);"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Products - Paged list",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/api/products?pageNumber=1&pageSize=5&sortBy=price&sortDirection=asc", "host": ["{{baseUrl}}"], "path": ["api", "products"], "query": [
+          { "key": "pageNumber", "value": "1" }, { "key": "pageSize", "value": "5" },
+          { "key": "sortBy", "value": "price" }, { "key": "sortDirection", "value": "asc" }
+        ] }
+      }
+    },
+    {
+      "name": "Customers - List",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/api/customers", "host": ["{{baseUrl}}"], "path": ["api", "customers"] }
+      }
+    },
+    {
+      "name": "Sales - Create invoice",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": \"REPLACE-CUSTOMER-ID\",\n  \"discountAmount\": 0,\n  \"status\": 2,\n  \"items\": [{ \"productId\": \"REPLACE-PRODUCT-ID\", \"quantity\": 1, \"unitPrice\": 0 }]\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/salesinvoices", "host": ["{{baseUrl}}"], "path": ["api", "salesinvoices"] }
+      }
+    },
+    {
+      "name": "Dashboard - Stats",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{baseUrl}}/api/dashboard/stats", "host": ["{{baseUrl}}"], "path": ["api", "dashboard", "stats"] }
+      }
+    }
+  ]
+}

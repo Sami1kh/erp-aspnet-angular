@@ -1,0 +1,14 @@
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+appsettings.Development.json.bak
+.vs/
+.idea/
+TestResults/
+
+# Frontend build artifacts (also covered by frontend/.gitignore)
+node_modules/
+dist/
+.angular/

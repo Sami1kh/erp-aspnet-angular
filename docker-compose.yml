@@ -1,0 +1,27 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Erp_Sa_Password1!"
+    ports:
+      - "1433:1433"
+
+  api:
+    build: .
+    depends_on:
+      - sqlserver
+    environment:
+      ASPNETCORE_URLS: "http://+:8080"
+      Database__Provider: "SqlServer"
+      ConnectionStrings__SqlServerConnection: "Server=sqlserver;Database=ErpDb;User Id=sa;Password=Erp_Sa_Password1!;TrustServerCertificate=True"
+    ports:
+      - "5055:8080"
+
+  # Angular frontend (built with Node, served by nginx).
+  # The browser calls the API at http://localhost:5055 (see frontend/src/environments/environment.ts),
+  # so the API port above must stay published on the host.
+  web:
+    build: ./frontend
+    ports:
+      - "4200:80"

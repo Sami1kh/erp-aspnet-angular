@@ -1,0 +1,10 @@
+// Bootstrap CSS is loaded globally via angular.json ("styles" array).
+// App-wide tweaks live here; component-specific styles stay in components.
+body {
+  background-color: #f4f6f9;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+.card {
+  border-radius: 10px;
+}
