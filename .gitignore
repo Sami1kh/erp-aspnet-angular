@@ -8,8 +8,10 @@ appsettings.Development.json.bak
 .idea/
 TestResults/
 
-# Angular build copied into the API's wwwroot by Docker (multi-stage build)
-src/ERP.API/wwwroot/
+# Angular build copied into the API's wwwroot by Docker (multi-stage build);
+# keep the folder itself (.gitkeep) so local `dotnet run` works on a fresh clone.
+src/ERP.API/wwwroot/*
+!src/ERP.API/wwwroot/.gitkeep
 
 # Frontend build artifacts (also covered by frontend/.gitignore)
 node_modules/

@@ -32,10 +32,12 @@ public static class DependencyInjection
         }
         else if (string.Equals(provider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
         {
-            // Connection string may be a URI (postgres://user:pass@host/db) as issued by Render;
-            // Npgsql parses both URI and key=value formats.
+            // Render issues the database connection string as a URI
+            // (postgres://user:pass@host:port/db). EF/Npgsql's connection-string
+            // builder only accepts key=value format, so normalize URIs first.
             services.AddDbContext<AppDbContext>(options =>
-                options.UseNpgsql(configuration.GetConnectionString("PostgresConnection")));
+                options.UseNpgsql(NormalizePostgresConnectionString(
+                    configuration.GetConnectionString("PostgresConnection"))));
         }
         else
         {
@@ -58,5 +60,32 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Converts a postgres:// URI (as issued by Render) into the key=value
+    /// format Npgsql's connection-string builder requires. Key=value inputs
+    /// pass through unchanged.
+    /// </summary>
+    private static string NormalizePostgresConnectionString(string? connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return connectionString ?? string.Empty;
+
+        var cs = connectionString.Trim();
+        var isUri = cs.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+                    || cs.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase);
+        if (!isUri)
+            return cs;
+
+        var uri = new Uri(cs);
+        var userInfo = Uri.UnescapeDataString(uri.UserInfo ?? string.Empty);
+        var parts = userInfo.Split(':', 2);
+        var username = parts[0];
+        var password = parts.Length > 1 ? parts[1] : string.Empty;
+        var database = Uri.UnescapeDataString(uri.AbsolutePath.Trim('/'));
+        var port = uri.Port > 0 ? uri.Port : 5432;
+
+        return $"Host={uri.Host};Port={port};Database={database};Username={username};Password={password};SSL Mode=Prefer";
     }
 }
