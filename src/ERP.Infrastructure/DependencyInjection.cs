@@ -13,8 +13,9 @@ namespace ERP.Infrastructure;
 
 /// <summary>
 /// Infrastructure registration: pick the EF provider from configuration
-/// ("Database:Provider" = Sqlite for zero-install demo, SqlServer for real ERP),
-/// register Identity, UnitOfWork and the auth services.
+/// ("Database:Provider" = Sqlite for zero-install demo, SqlServer for on-prem ERP,
+/// PostgreSql for cloud deploys such as Render), register Identity, UnitOfWork
+/// and the auth services.
 /// </summary>
 public static class DependencyInjection
 {
@@ -28,6 +29,13 @@ public static class DependencyInjection
         {
             services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(configuration.GetConnectionString("SqlServerConnection")));
+        }
+        else if (string.Equals(provider, "PostgreSql", StringComparison.OrdinalIgnoreCase))
+        {
+            // Connection string may be a URI (postgres://user:pass@host/db) as issued by Render;
+            // Npgsql parses both URI and key=value formats.
+            services.AddDbContext<AppDbContext>(options =>
+                options.UseNpgsql(configuration.GetConnectionString("PostgresConnection")));
         }
         else
         {

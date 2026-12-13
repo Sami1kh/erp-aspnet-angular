@@ -12,6 +12,11 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// PaaS hosts (Render, Railway, ...) inject PORT and expect the app to bind it.
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrEmpty(port))
+    builder.WebHost.UseUrls($"http://*:{port}");
+
 // ---------- Services (composition root) ----------
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
@@ -112,26 +117,19 @@ await DbSeeder.SeedAsync(app.Services);
 // ---------- Pipeline ----------
 app.UseMiddleware<ExceptionMiddleware>();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// Swagger stays enabled in this demo/portfolio deployment so reviewers can
+// explore the API live. Gate it by environment in a real production system.
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.UseCors("AllowFrontend");
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-app.MapGet("/", () => Results.Ok(ApiResponseRoot()))
-    .AllowAnonymous();
+// Single-service deployment: in Docker the Angular production build is copied
+// into wwwroot, so serve the SPA for client-side routes (API routes win first).
+app.MapFallbackToFile("index.html");
 
 app.Run();
-
-static object ApiResponseRoot() => new
-{
-    service = "ERP API",
-    status = "Running",
-    swagger = "/swagger",
-    demoLogin = new { usernameOrEmail = "admin@erp.local", password = "Admin@123" }
-};

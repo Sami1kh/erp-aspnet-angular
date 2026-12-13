@@ -1,0 +1,30 @@
+# Render Blueprint: one-click deploy of the whole ERP (API + Angular UI + PostgreSQL).
+# In the Render dashboard: New + -> Blueprint -> select this repo -> Apply.
+# On creation you will be prompted for the values marked sync: false.
+services:
+  - type: web
+    name: erp-aspnet-angular
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Database__Provider
+        value: PostgreSql
+      # Wired automatically to the PostgreSQL database below (internal connection string).
+      - key: ConnectionStrings__PostgresConnection
+        fromDatabase:
+          name: erp-db
+          property: connectionString
+      # REQUIRED: long random secret, at least 32 characters. You will be prompted for it.
+      # Keep it stable across redeploys or existing tokens are invalidated.
+      - key: Jwt__SecretKey
+        sync: false
+
+databases:
+  - name: erp-db
+    databaseName: erp
+    user: erp
+    plan: free

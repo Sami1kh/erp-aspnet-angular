@@ -117,6 +117,17 @@ docker compose up --build   # SQL Server + API (5055) + Angular/nginx (4200)
 
 A ready-made collection is in [`postman/ERP.postman_collection.json`](postman/ERP.postman_collection.json).
 
+## Deploy on Render (free, one click)
+
+The repo ships a [Render Blueprint](render.yaml): a single Docker web service (API + Angular UI served from `wwwroot`) backed by a free Render PostgreSQL database (`Database:Provider = PostgreSql`).
+
+1. Create a free account on [render.com](https://render.com) (sign up with GitHub).
+2. Dashboard → **New +** → **Blueprint** → select this repository → **Apply**.
+3. When prompted, set `Jwt__SecretKey` to a long random value (32+ characters) and keep it stable.
+4. Wait for the first deploy (the image builds Angular + .NET, a few minutes), then open the service URL — the ERP UI is served from `/` and Swagger from `/swagger`. Log in with `admin@erp.local` / `Admin@123` (seeded automatically on the fresh database).
+
+Free-plan notes: the web service sleeps after ~15 minutes idle (first visit after wake-up takes up to a minute), and free PostgreSQL databases expire after 30 days on Render — recreate the database (data re-seeds automatically) or upgrade the plan for persistent use.
+
 ## Design decisions worth mentioning in an interview
 
 - **Transactions around stock:** invoice creation and purchase receiving run inside `IAppTransaction`; any failure rolls back stock + invoice together.
