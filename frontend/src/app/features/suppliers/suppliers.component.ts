@@ -30,7 +30,7 @@ import { PagedResult, Supplier } from '../../core/models/models';
           <div class="col-md-3"><label class="form-label">{{ 'email' | translate }}</label><input class="form-control" formControlName="email" /></div>
           <div class="col-md-3"><label class="form-label">{{ 'phone' | translate }}</label><input class="form-control" formControlName="phone" /></div>
           <div class="col-md-12 d-flex gap-2">
-            <button class="btn btn-success" [disabled]="form.invalid">Save</button>
+            <button class="btn btn-success" [disabled]="form.invalid">{{ 'save' | translate }}</button>
             <button type="button" class="btn btn-secondary" (click)="editing = false">{{ 'cancel' | translate }}</button>
           </div>
         </form>
@@ -87,13 +87,14 @@ export class SuppliersComponent implements OnInit {
   load(): void {
     this.erp.getSuppliers({ pageNumber: this.pageNum, pageSize: 10 }).subscribe({
       next: (r) => (this.page = r.data),
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Failed to load suppliers')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errLoadSuppliers'))
     });
   }
   goTo(p: number): void { this.pageNum = p; this.load(); }
 
-  startCreate(): void { this.form.reset({ id: '', name: '', contactPerson: '', email: '', phone: '' }); this.editing = true; }
+  startCreate(): void { this.error = ''; this.success = ''; this.form.reset({ id: '', name: '', contactPerson: '', email: '', phone: '' }); this.editing = true; }
   startEdit(s: Supplier): void {
+    this.error = ''; this.success = '';
     this.form.reset({ id: s.id, name: s.name, contactPerson: s.contactPerson ?? '', email: s.email ?? '', phone: s.phone ?? '' });
     this.editing = true;
   }
@@ -103,13 +104,16 @@ export class SuppliersComponent implements OnInit {
     const body = { name: v.name!, contactPerson: v.contactPerson || undefined, email: v.email || undefined, phone: v.phone || undefined };
     const req = v.id ? this.erp.updateSupplier(v.id, { ...body, isActive: true }) : this.erp.createSupplier(body);
     req.subscribe({
-      next: () => { this.editing = false; this.success = this.lang.t('saved'); this.load(); },
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Save failed')
+      next: () => { this.editing = false; this.error = ''; this.success = this.lang.t('saved'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
     });
   }
 
   remove(s: Supplier): void {
-    if (!confirm(`Delete supplier "${s.name}"?`)) return;
-    this.erp.deleteSupplier(s.id).subscribe({ next: () => this.load() });
+    if (!confirm(this.lang.t('confirmDelete', { name: s.name }))) return;
+    this.erp.deleteSupplier(s.id).subscribe({
+      next: () => { this.error = ''; this.success = this.lang.t('deleted'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
+    });
   }
 }

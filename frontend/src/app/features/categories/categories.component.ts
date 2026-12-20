@@ -28,7 +28,7 @@ import { Category, PagedResult } from '../../core/models/models';
           <div class="col-md-4"><label class="form-label">{{ 'name' | translate }} *</label><input class="form-control" formControlName="name" /></div>
           <div class="col-md-5"><label class="form-label">{{ 'description' | translate }}</label><input class="form-control" formControlName="description" /></div>
           <div class="col-md-3 d-flex align-items-end gap-2">
-            <button class="btn btn-success" [disabled]="form.invalid">Save</button>
+            <button class="btn btn-success" [disabled]="form.invalid">{{ 'save' | translate }}</button>
             <button type="button" class="btn btn-secondary" (click)="editing = false">{{ 'cancel' | translate }}</button>
           </div>
         </form>
@@ -83,26 +83,29 @@ export class CategoriesComponent implements OnInit {
   load(): void {
     this.erp.getCategories({ pageNumber: this.pageNum, pageSize: 10 }).subscribe({
       next: (r) => (this.page = r.data),
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Failed to load categories')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errLoadCategories'))
     });
   }
   goTo(p: number): void { this.pageNum = p; this.load(); }
 
-  startCreate(): void { this.form.reset({ id: '', name: '', description: '' }); this.editing = true; }
-  startEdit(c: Category): void { this.form.reset({ id: c.id, name: c.name, description: c.description ?? '' }); this.editing = true; }
+  startCreate(): void { this.error = ''; this.success = ''; this.form.reset({ id: '', name: '', description: '' }); this.editing = true; }
+  startEdit(c: Category): void { this.error = ''; this.success = ''; this.form.reset({ id: c.id, name: c.name, description: c.description ?? '' }); this.editing = true; }
 
   save(): void {
     const v = this.form.getRawValue();
     const body = { name: v.name!, description: v.description || undefined };
     const req = v.id ? this.erp.updateCategory(v.id, body) : this.erp.createCategory(body);
     req.subscribe({
-      next: () => { this.editing = false; this.success = this.lang.t('saved'); this.load(); },
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Save failed')
+      next: () => { this.editing = false; this.error = ''; this.success = this.lang.t('saved'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
     });
   }
 
   remove(c: Category): void {
-    if (!confirm(`Delete category "${c.name}"?`)) return;
-    this.erp.deleteCategory(c.id).subscribe({ next: () => this.load() });
+    if (!confirm(this.lang.t('confirmDelete', { name: c.name }))) return;
+    this.erp.deleteCategory(c.id).subscribe({
+      next: () => { this.error = ''; this.success = this.lang.t('deleted'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
+    });
   }
 }

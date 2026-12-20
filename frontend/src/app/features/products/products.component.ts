@@ -30,8 +30,8 @@ import { Category, PagedResult, Product, Supplier } from '../../core/models/mode
           <form [formGroup]="form" (ngSubmit)="save()" class="row g-2">
             <div class="col-md-3"><label class="form-label">{{ 'name' | translate }} *</label><input class="form-control" formControlName="name" /></div>
             <div class="col-md-2"><label class="form-label">{{ 'sku' | translate }} *</label><input class="form-control" formControlName="sku" /></div>
-            <div class="col-md-2"><label class="form-label">{{ 'price' | translate }} *</label><input type="number" class="form-control" formControlName="price" /></div>
-            <div class="col-md-2"><label class="form-label">{{ 'costPrice' | translate }}</label><input type="number" class="form-control" formControlName="costPrice" /></div>
+            <div class="col-md-2"><label class="form-label">{{ 'price' | translate }} ({{ cur.baseCode }}) *</label><input type="number" class="form-control" formControlName="price" /></div>
+            <div class="col-md-2"><label class="form-label">{{ 'costPrice' | translate }} ({{ cur.baseCode }})</label><input type="number" class="form-control" formControlName="costPrice" /></div>
             <div class="col-md-1"><label class="form-label">{{ 'stock' | translate }}</label><input type="number" class="form-control" formControlName="stockQuantity" /></div>
             <div class="col-md-2">
               <label class="form-label">{{ 'category' | translate }} *</label>
@@ -48,7 +48,7 @@ import { Category, PagedResult, Product, Supplier } from '../../core/models/mode
               </select>
             </div>
             <div class="col-md-9 d-flex align-items-end gap-2">
-              <button class="btn btn-success" [disabled]="form.invalid">Save</button>
+              <button class="btn btn-success" [disabled]="form.invalid">{{ 'save' | translate }}</button>
               <button type="button" class="btn btn-secondary" (click)="editing = false">{{ 'cancel' | translate }}</button>
             </div>
           </form>
@@ -144,7 +144,7 @@ export class ProductsComponent implements OnInit {
     this.error = '';
     this.erp.getProducts({ pageNumber: this.pageNum, pageSize: 10, search: this.search || undefined }).subscribe({
       next: (r) => (this.page = r.data),
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Failed to load products')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errLoadProducts'))
     });
   }
 
@@ -154,11 +154,15 @@ export class ProductsComponent implements OnInit {
   }
 
   startCreate(): void {
+    this.success = '';
+    this.error = '';
     this.form.reset({ id: '', name: '', sku: '', price: 0, costPrice: 0, stockQuantity: 0, categoryId: '', supplierId: null });
     this.editing = true;
   }
 
   startEdit(p: Product): void {
+    this.success = '';
+    this.error = '';
     this.form.reset({
       id: p.id, name: p.name, sku: p.sku, price: p.price, costPrice: p.costPrice,
       stockQuantity: p.stockQuantity, categoryId: p.categoryId, supplierId: p.supplierId ?? null
@@ -171,23 +175,26 @@ export class ProductsComponent implements OnInit {
     const body = { name: v.name!, sku: v.sku!, price: Number(v.price), costPrice: Number(v.costPrice), stockQuantity: Number(v.stockQuantity), categoryId: v.categoryId!, supplierId: v.supplierId || undefined };
     const req = v.id ? this.erp.updateProduct(v.id, { ...body, isActive: true }) : this.erp.createProduct(body);
     req.subscribe({
-      next: () => { this.editing = false; this.success = this.lang.t('saved'); this.load(); },
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Save failed')
+      next: () => { this.editing = false; this.error = ''; this.success = this.lang.t('saved'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
     });
   }
 
   remove(p: Product): void {
-    if (!confirm(`Delete product "${p.name}"?`)) return;
-    this.erp.deleteProduct(p.id).subscribe({ next: () => this.load() });
+    if (!confirm(this.lang.t('confirmDelete', { name: p.name }))) return;
+    this.erp.deleteProduct(p.id).subscribe({
+      next: () => { this.error = ''; this.success = this.lang.t('deleted'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
+    });
   }
 
   adjustStock(p: Product): void {
-    const raw = prompt(`Adjust stock for "${p.name}" (current ${p.stockQuantity}). Positive adds, negative removes:`, '0');
+    const raw = prompt(this.lang.t('promptAdjustStock', { name: p.name, stock: p.stockQuantity }), '0');
     const delta = parseInt(raw ?? '', 10);
     if (Number.isNaN(delta) || delta === 0) return;
     this.erp.adjustStock(p.id, delta).subscribe({
-      next: () => this.load(),
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Stock adjustment failed')
+      next: () => { this.error = ''; this.success = this.lang.t('saved'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errStockAdjust'))
     });
   }
 }

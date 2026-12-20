@@ -1,5 +1,4 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
@@ -11,7 +10,7 @@ import { PagedResult, Product, PurchaseOrder, Supplier } from '../../core/models
 @Component({
   selector: 'app-purchases',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, TranslatePipe],
+  imports: [ReactiveFormsModule, TranslatePipe],
   template: `
     <h2 class="mb-3">{{ 'purchases' | translate }}</h2>
 
@@ -52,7 +51,7 @@ import { PagedResult, Product, PurchaseOrder, Supplier } from '../../core/models
                 </select>
               </div>
               <div class="col-md-3"><label class="form-label">{{ 'quantity' | translate }}</label><input type="number" class="form-control" formControlName="quantity" /></div>
-              <div class="col-md-3"><label class="form-label">{{ 'unitCost' | translate }}</label><input type="number" class="form-control" formControlName="unitPrice" /></div>
+              <div class="col-md-3"><label class="form-label">{{ 'unitCost' | translate }} ({{ cur.baseCode }})</label><input type="number" class="form-control" formControlName="unitPrice" min="0" /></div>
               <div class="col-md-1"><button type="button" class="btn btn-outline-danger w-100" (click)="items.removeAt(i)" [disabled]="items.length === 1">✕</button></div>
             </div>
           }
@@ -70,7 +69,7 @@ import { PagedResult, Product, PurchaseOrder, Supplier } from '../../core/models
             @for (po of page?.items ?? []; track po.id) {
               <tr>
                 <td>{{ po.orderNumber }}</td><td>{{ po.supplierName }}</td>
-                <td>{{ po.orderDate | date:'short' }}</td>
+                <td class="text-muted">{{ lang.date(po.orderDate, 'short') }}</td>
                 <td><span class="badge" [class]="po.status === 2 ? 'bg-success' : 'bg-warning text-dark'">{{ po.status === 2 ? ('statusReceived' | translate) : ('statusPending' | translate) }}</span></td>
                 <td class="text-end">{{ cur.format(po.total) }}</td>
                 <td class="text-end">
@@ -134,30 +133,41 @@ export class PurchasesComponent implements OnInit {
   }
 
   load(): void {
+    this.error = '';
     this.erp.getPurchases({ pageNumber: this.pageNum, pageSize: 10 }).subscribe({
       next: (r) => (this.page = r.data),
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Failed to load purchases')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errLoadPurchases'))
     });
   }
   goTo(p: number): void { this.pageNum = p; this.load(); }
 
   submit(): void {
+    this.error = '';
+    this.success = '';
     const v = this.form.getRawValue();
     this.erp.createPurchase({
       supplierId: v.supplierId!,
       status: Number(v.status),
       items: v.items.map((i: any) => ({ productId: i.productId!, quantity: Number(i.quantity), unitPrice: Number(i.unitPrice) || 0 }))
     }).subscribe({
-      next: () => { this.success = this.lang.t('saved'); this.load(); },
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Could not create purchase order')
+      next: () => {
+        this.success = this.lang.t('saved');
+        this.form.reset({ supplierId: '', status: 1 });
+        this.items.clear();
+        this.addItem();
+        this.load();
+      },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errCreatePurchase'))
     });
   }
 
   receive(po: PurchaseOrder): void {
-    if (!confirm(`Receive order ${po.orderNumber}? Quantities will be added to stock.`)) return;
+    if (!confirm(this.lang.t('confirmReceiveOrder', { number: po.orderNumber }))) return;
+    this.error = '';
+    this.success = '';
     this.erp.receivePurchase(po.id).subscribe({
       next: () => { this.success = this.lang.t('orderReceived'); this.load(); },
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Receive failed')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errReceiveFailed'))
     });
   }
 }

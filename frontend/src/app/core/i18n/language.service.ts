@@ -9,11 +9,15 @@ const LANG_KEY = 'erp_lang';
  * - Sets document dir/lang and toggles Bootstrap's RTL stylesheet
  *   (public/bootstrap.rtl.min.css, disabled by default in index.html).
  * - Persists the choice in localStorage.
+ * - Also centralises locale-aware date/number formatting so dates and
+ *   digits follow the selected language everywhere in the UI.
  */
 @Injectable({ providedIn: 'root' })
 export class LanguageService {
   readonly lang = signal<Lang>(this.initialLang());
   readonly isArabic = computed(() => this.lang() === 'ar');
+  /** BCP-47 locale used by Intl formatters. */
+  readonly locale = computed(() => (this.lang() === 'ar' ? 'ar-EG' : 'en-US'));
 
   constructor() {
     this.apply(this.lang());
@@ -29,8 +33,38 @@ export class LanguageService {
     this.setLang(this.lang() === 'en' ? 'ar' : 'en');
   }
 
-  t(key: string): string {
-    return translations[this.lang()][key] ?? translations.en[key] ?? key;
+  /** Translate a key; fills {placeholders} from params. */
+  t(key: string, params?: Record<string, string | number>): string {
+    let text = translations[this.lang()][key] ?? translations.en[key] ?? key;
+    if (params) {
+      for (const [name, value] of Object.entries(params)) {
+        text = text.replaceAll(`{${name}}`, String(value));
+      }
+    }
+    return text;
+  }
+
+  /** Locale-aware number formatting (digits follow the language). */
+  number(value: number): string {
+    return new Intl.NumberFormat(this.locale()).format(value);
+  }
+
+  /**
+   * Locale-aware date formatting. `style` picks the Intl preset;
+   * `short` also includes the time (used in tables).
+   */
+  date(value: string | Date, style: 'short' | 'mediumDate' | 'longDate' = 'short'): string {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '-';
+
+    const options: Intl.DateTimeFormatOptions =
+      style === 'short'
+        ? { dateStyle: 'short', timeStyle: 'short' }
+        : style === 'longDate'
+          ? { dateStyle: 'long' }
+          : { dateStyle: 'medium' };
+
+    return new Intl.DateTimeFormat(this.locale(), options).format(date);
   }
 
   private initialLang(): Lang {

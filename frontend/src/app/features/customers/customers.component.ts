@@ -37,7 +37,7 @@ import { Customer, PagedResult } from '../../core/models/models';
             </select>
           </div>
           <div class="col-md-12 d-flex gap-2">
-            <button class="btn btn-success" [disabled]="form.invalid">Save</button>
+            <button class="btn btn-success" [disabled]="form.invalid">{{ 'save' | translate }}</button>
             <button type="button" class="btn btn-secondary" (click)="editing = false">{{ 'cancel' | translate }}</button>
           </div>
         </form>
@@ -101,13 +101,14 @@ export class CustomersComponent implements OnInit {
   load(): void {
     this.erp.getCustomers({ pageNumber: this.pageNum, pageSize: 10, search: this.search || undefined }).subscribe({
       next: (r) => (this.page = r.data),
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Failed to load customers')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errLoadCustomers'))
     });
   }
   goTo(p: number): void { this.pageNum = p; this.load(); }
 
-  startCreate(): void { this.form.reset({ id: '', name: '', email: '', phone: '', city: '', type: 1 }); this.editing = true; }
+  startCreate(): void { this.error = ''; this.success = ''; this.form.reset({ id: '', name: '', email: '', phone: '', city: '', type: 1 }); this.editing = true; }
   startEdit(c: Customer): void {
+    this.error = ''; this.success = '';
     this.form.reset({ id: c.id, name: c.name, email: c.email ?? '', phone: c.phone, city: c.city ?? '', type: c.type });
     this.editing = true;
   }
@@ -117,13 +118,16 @@ export class CustomersComponent implements OnInit {
     const body = { name: v.name!, email: v.email || undefined, phone: v.phone!, city: v.city || undefined, type: Number(v.type) };
     const req = v.id ? this.erp.updateCustomer(v.id, { ...body, isActive: true }) : this.erp.createCustomer(body);
     req.subscribe({
-      next: () => { this.editing = false; this.success = this.lang.t('saved'); this.load(); },
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Save failed')
+      next: () => { this.editing = false; this.error = ''; this.success = this.lang.t('saved'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
     });
   }
 
   remove(c: Customer): void {
-    if (!confirm(`Delete customer "${c.name}"?`)) return;
-    this.erp.deleteCustomer(c.id).subscribe({ next: () => this.load() });
+    if (!confirm(this.lang.t('confirmDelete', { name: c.name }))) return;
+    this.erp.deleteCustomer(c.id).subscribe({
+      next: () => { this.error = ''; this.success = this.lang.t('deleted'); this.load(); },
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errSaveFailed'))
+    });
   }
 }

@@ -1,5 +1,4 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
@@ -12,7 +11,7 @@ import { PagedResult, SalesInvoice } from '../../core/models/models';
 @Component({
   selector: 'app-invoices',
   standalone: true,
-  imports: [DatePipe, RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="mb-0">{{ 'salesInvoices' | translate }}</h2>
@@ -44,7 +43,7 @@ import { PagedResult, SalesInvoice } from '../../core/models/models';
               <tr>
                 <td>{{ inv.invoiceNumber }}</td>
                 <td>{{ inv.customerName }}</td>
-                <td>{{ inv.invoiceDate | date:'short' }}</td>
+                <td class="text-muted">{{ lang.date(inv.invoiceDate, 'short') }}</td>
                 <td><span class="badge" [class]="statusClass(inv.status)">{{ statusText(inv.status) }}</span></td>
                 <td class="text-end">{{ cur.format(inv.total) }}</td>
                 <td class="text-end">
@@ -83,18 +82,21 @@ export class InvoicesComponent implements OnInit {
   ngOnInit(): void { this.load(); }
 
   load(): void {
+    this.error = '';
     this.erp.getInvoices({ pageNumber: this.pageNum, pageSize: 10 }, this.statusFilter).subscribe({
       next: (r) => (this.page = r.data),
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Failed to load invoices')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errLoadInvoices'))
     });
   }
   goTo(p: number): void { this.pageNum = p; this.load(); }
 
   cancel(inv: SalesInvoice): void {
-    if (!confirm(`Cancel invoice ${inv.invoiceNumber}? Its items will return to stock.`)) return;
+    if (!confirm(this.lang.t('confirmCancelInvoice', { number: inv.invoiceNumber }))) return;
+    this.error = '';
+    this.success = '';
     this.erp.cancelInvoice(inv.id).subscribe({
       next: () => { this.success = this.lang.t('invoiceCancelled'); this.load(); },
-      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? 'Cancel failed')
+      error: (e: HttpErrorResponse) => (this.error = e.error?.message ?? this.lang.t('errCancelFailed'))
     });
   }
 

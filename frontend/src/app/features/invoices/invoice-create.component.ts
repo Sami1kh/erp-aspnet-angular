@@ -4,7 +4,9 @@ import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ErpService } from '../../core/services/erp.service';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { LanguageService } from '../../core/i18n/language.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { IconComponent } from '../../shared/icon.component';
 import { Customer, Product } from '../../core/models/models';
 
 /**
@@ -16,7 +18,7 @@ import { Customer, Product } from '../../core/models/models';
 @Component({
   selector: 'app-invoice-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, IconComponent],
   template: `
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="mb-0">{{ 'newInvoice' | translate }}</h2>
@@ -43,8 +45,14 @@ import { Customer, Product } from '../../core/models/models';
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">{{ 'discount' | translate }} ({{ cur.selected() }})</label>
-          <input type="number" class="form-control" formControlName="discountAmount" />
+          <label class="form-label">{{ 'discount' | translate }} ({{ cur.baseCode }})</label>
+          <input type="number" class="form-control" formControlName="discountAmount" min="0" />
+        </div>
+        <div class="col-12">
+          <div class="form-hint d-flex align-items-center gap-2">
+            <app-icon name="info" style="font-size:15px" />
+            <span>{{ 'baseCurrencyNote' | translate }} ({{ cur.baseCode }}) — {{ 'amountsIn' | translate }}</span>
+          </div>
         </div>
       </div></div>
 
@@ -71,8 +79,8 @@ import { Customer, Product } from '../../core/models/models';
                 <input type="number" class="form-control" formControlName="quantity" />
               </div>
               <div class="col-md-2">
-                <label class="form-label">{{ 'unitPrice' | translate }}</label>
-                <input type="number" class="form-control" formControlName="unitPrice" />
+                <label class="form-label">{{ 'unitPrice' | translate }} ({{ cur.baseCode }})</label>
+                <input type="number" class="form-control" formControlName="unitPrice" min="0" />
               </div>
               <div class="col-md-2">
                 <label class="form-label">{{ 'lineTotal' | translate }}</label>
@@ -104,6 +112,7 @@ export class InvoiceCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly erp = inject(ErpService);
   readonly cur = inject(CurrencyService);
+  private readonly lang = inject(LanguageService);
   private readonly router = inject(Router);
 
   customers: Customer[] = [];
@@ -181,7 +190,7 @@ export class InvoiceCreateComponent implements OnInit {
       next: () => this.router.navigate(['/invoices']),
       error: (e: HttpErrorResponse) => {
         this.submitting = false;
-        this.error = e.error?.message ?? 'Could not create invoice (check stock quantities).';
+        this.error = e.error?.message ?? this.lang.t('errCreateInvoice');
       }
     });
   }

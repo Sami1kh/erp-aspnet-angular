@@ -42,7 +42,8 @@ Dependency rule: inner layers never reference outer ones. Transactions are abstr
 - FluentValidation (request validation), Swashbuckle/Swagger with Bearer support
 - Repository + Unit-of-Work, soft delete, audit fields (`CreatedAt`/`UpdatedAt`), global exception middleware
 - xUnit tests, Docker + docker-compose (SQL Server + Angular/nginx)
-- **Angular 20** frontend: standalone components, signals-based auth state, functional HTTP interceptors (JWT + 401 handling), `authGuard`/`roleGuard`, reactive forms (incl. FormArray invoice builder), Bootstrap 5 UI, runtime EN/AR language switcher with full RTL support, and multi-currency display (EGP/USD/EUR/SAR/AED) with locale-aware formatting
+- **Angular 20** frontend: standalone components, signals-based auth state, functional HTTP interceptors (JWT + 401 handling), `authGuard`/`roleGuard`, reactive forms (incl. FormArray invoice builder), Bootstrap 5 UI, runtime EN/AR language switcher with full RTL support, and multi-currency display (EGP/USD/EUR/SAR/AED) with locale-aware numbers and dates
+- **UI/UX:** responsive app shell (navy sidebar that collapses to an off-canvas drawer with backdrop on small screens), inline SVG icon component (no icon library), light professional theme with CSS variables, split login card with feature highlights + language/currency switchers, dashboard stat cards with icons, and spinner/empty states
 
 ## Run it (2 minutes, no database install needed)
 
@@ -136,7 +137,7 @@ Free-plan notes: the web service sleeps after ~15 minutes idle (first visit afte
 - **Typed exceptions → HTTP codes:** `BusinessException`=400, `NotFoundException`=404, `UnauthorizedAppException`=401, FluentValidation=400 with error list — all translated by one middleware.
 - **Defensive paging:** `PaginationRequest` clamps page size to 100; services support search + whitelisted sorts (`price`, `stock`, `name`, date).
 - **Provider switch by config:** SQLite for demos/tests, SQL Server for real deployments — same DbContext code.
-- **Runtime i18n (EN/AR) + multi-currency:** the Angular `LanguageService`/`TranslatePipe` dictionaries switch the entire UI instantly, flip `dir` and enable Bootstrap's RTL stylesheet; amounts stay stored in EGP in the database while `CurrencyService` converts only for display (fixed demo rates, clearly documented in code).
+- **Runtime i18n (EN/AR) + multi-currency:** the Angular `LanguageService`/`TranslatePipe` dictionaries switch the entire UI instantly (menus, forms, validations, confirm dialogs, error/success toasts, role names, page titles), flip `dir` and enable Bootstrap's RTL stylesheet; numbers and dates are formatted with the active locale via `Intl`. Amounts stay stored in EGP in the database while `CurrencyService` converts only for display (fixed demo rates, clearly documented in code); input fields that feed the API (unit price, cost, discount) are explicitly labelled in EGP so users always know what they are typing.
 
 ## Project structure
 
@@ -177,6 +178,7 @@ dotnet test
 - Applied Repository + Unit-of-Work patterns, DTOs with explicit mapping, FluentValidation, global exception middleware, soft delete, audit fields, and server-side pagination/search/sorting.
 - Wrote xUnit integration tests over in-memory SQLite for core business rules; containerized API + SQL Server with Docker Compose; documented endpoints with Swagger/OpenAPI.
 - Built the Angular 20 frontend: login flow with JWT interceptors, route/role guards, signal-based session state, and CRUD screens for all modules — including a reactive-forms invoice builder (FormArray) with live VAT/total calculation that mirrors the API logic.
+- Delivered a fully bilingual (English/Arabic with RTL) responsive UI with instant language switching, locale-aware numbers/dates, and multi-currency display, plus an inline-SVG icon set and mobile off-canvas navigation.
 
 ## تشغيل سريع بالعربي
 
